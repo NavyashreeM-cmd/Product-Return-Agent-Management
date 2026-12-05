@@ -17,7 +17,7 @@ from backend.tools import (
 
 load_dotenv(ENV_PATH)
 API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip() or "gemini-3.5-flash"
 MAX_STEPS = int(os.getenv("MAX_AGENT_STEPS", "8"))
 ONLINE = False
 _client = None
@@ -91,7 +91,7 @@ def _persist_env_values(api_key: str, model: str):
 def configure_gemini(api_key: str, model: str | None = None, persist_env: bool = False) -> dict:
     global API_KEY, MODEL
     clean_key = (api_key or "").strip()
-    target_model = (model or MODEL or "gemini-2.5-flash").strip()
+    target_model = (model or MODEL or "gemini-3.5-flash").strip()
 
     if clean_key:
         if not _GENAI_AVAILABLE:

@@ -7,7 +7,8 @@ from backend import agent, tools
 
 
 @pytest.fixture(autouse=True)
-def reset_state():
+def reset_state(monkeypatch):
+    monkeypatch.setattr(agent, "ONLINE", False)
     seed(force=True)
     agent.reset_sessions()
     tools.EVAL_CACHE.clear()

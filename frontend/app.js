@@ -556,7 +556,7 @@ $("btn-new-order").onclick = () => openModal("order-modal");
 $("mode-btn").onclick = async () => {
   const st = await (await fetch("/api/settings/gemini")).json();
   $("gemini-error").classList.add("hidden");
-  $("gemini-model").value = st.model || "gemini-2.5-flash";
+  $("gemini-model").value = st.model || "gemini-3.5-flash";
   $("gemini-status-box").innerHTML =
     st.mode === "gemini"
       ? `<strong style="color:var(--ok)">Connected</strong> using model <code>${esc(st.model)}</code> (Key: <code>${esc(st.masked_key)}</code>)`

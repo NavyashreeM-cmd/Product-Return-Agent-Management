@@ -193,5 +193,5 @@ class TicketResolveIn(BaseModel):
 
 class GeminiConfigIn(BaseModel):
     api_key: str = ""
-    model: str = "gemini-2.5-flash"
+    model: str = "gemini-3.5-flash"
     persist_env: bool = False
