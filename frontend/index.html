@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReturnFlow AI — Agentic Returns &amp; Refund Management</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">↩</div>
+      <div>
+        <h1>ReturnFlow AI</h1>
+        <p class="subtitle">Agentic Return &amp; Refund Management Console</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="mode-btn" class="mode-pill offline" title="Configure Gemini API Key">
+        <span class="dot"></span>
+        <span id="mode-text">Checking mode...</span>
+      </button>
+      <button id="btn-policy" class="btn btn-ghost">Policy Rules</button>
+      <button id="btn-new-order" class="btn btn-ghost">+ New Order</button>
+      <a href="/api/export/rmas.csv" class="btn btn-ghost" download>Export RMAs</a>
+      <button id="reset" class="btn btn-danger-ghost">Reset Demo</button>
+    </div>
+  </header>
+
+  <section class="kpi-strip" id="kpis">
+    <div class="kpi-card"><span class="kpi-label">Total Orders</span><strong id="kpi-orders">0</strong></div>
+    <div class="kpi-card"><span class="kpi-label">Active RMAs</span><strong id="kpi-rmas">0</strong></div>
+    <div class="kpi-card"><span class="kpi-label">Open Escalations</span><strong id="kpi-esc" class="accent-warn">0</strong></div>
+    <div class="kpi-card"><span class="kpi-label">Return Volume</span><strong id="kpi-vol">$0.00</strong></div>
+    <div class="kpi-card"><span class="kpi-label">Completed Refunds</span><strong id="kpi-done" class="accent-ok">$0.00</strong></div>
+  </section>
+
+  <main class="workspace">
+    <!-- Left: Customer Return Assistant -->
+    <section class="panel chat-panel">
+      <div class="panel-head">
+        <h2>Customer Return Assistant</h2>
+        <div class="session-controls">
+          <select id="session-select" title="Switch conversation"></select>
+          <button id="new-chat" class="btn btn-sm btn-ghost" title="Start new conversation">+ New</button>
+        </div>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <div id="log" class="chat-log"></div>
+
+      <div id="attach-preview" class="attach-preview hidden">
+        <img id="attach-thumb" alt="Defect attachment">
+        <span id="fname"></span>
+        <button id="clear-attach" class="icon-btn" title="Remove attachment">✕</button>
+      </div>
+
+      <div class="composer">
+        <label class="attach-btn" title="Attach defect or damage photo">
+          <span>📎</span>
+          <input type="file" id="file" accept="image/*" hidden>
+        </label>
+        <input id="msg" placeholder="Ask about a return, e.g. 'Return ORD-101, unopened, refund please'" autocomplete="off">
+        <button id="send" class="btn btn-primary">Send</button>
+      </div>
+    </section>
+
+    <!-- Right: Operations & Lifecycle Management -->
+    <section class="panel ops-panel">
+      <div class="ops-header">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="orders">Orders <span class="count" id="cnt-orders">0</span></button>
+          <button class="tab" data-tab="rmas">RMAs &amp; Labels <span class="count" id="cnt-rmas">0</span></button>
+          <button class="tab" data-tab="tickets">Escalations <span class="count warn" id="cnt-tickets">0</span></button>
+          <button class="tab" data-tab="events">Activity Log</button>
+        </div>
+        <div class="filters">
+          <input id="search-box" type="search" placeholder="Search order, customer, item, RMA...">
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="unreturned">No Return</option>
+            <option value="Label Issued">Label Issued</option>
+            <option value="In Transit">In Transit</option>
+            <option value="Received">Received</option>
+            <option value="Inspected">Inspected</option>
+            <option value="Escalated to Human">Escalated</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Refunded">Refunded / Done</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tab-pane active" id="pane-orders">
+        <div class="table-wrap">
+          <table id="orders-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Item &amp; Category</th>
+                <th>Price</th>
+                <th>Days</th>
+                <th>Return Status</th>
+                <th>RMA / Amount</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-rmas">
+        <div class="table-wrap">
+          <table id="rmas-table">
+            <thead>
+              <tr>
+                <th>RMA</th>
+                <th>Order &amp; Item</th>
+                <th>Resolution</th>
+                <th>Net / Fee</th>
+                <th>Tracking</th>
+                <th>Status</th>
+                <th>Lifecycle Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-tickets">
+        <div id="tickets-list" class="tickets-list"></div>
+      </div>
+
+      <div class="tab-pane" id="pane-events">
+        <div id="events-list" class="events-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-over Order Inspector Drawer -->
+  <div id="drawer-backdrop" class="backdrop hidden"></div>
+  <aside id="inspector-drawer" class="drawer hidden">
+    <div class="drawer-head">
+      <div>
+        <h3 id="drawer-title">Order Details</h3>
+        <p id="drawer-sub" class="muted"></p>
+      </div>
+      <button id="close-drawer" class="icon-btn">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Gemini API Settings Modal -->
+  <div id="gemini-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Gemini API Configuration</h3>
+        <button class="icon-btn close-modal" data-close="gemini-modal">✕</button>
+      </div>
+      <p class="muted">
+        Connect your Google Gemini API key to enable live LLM reasoning and multimodal defect photo inspection.
+        Leave blank to run with the deterministic offline rule planner.
+      </p>
+      <div id="gemini-status-box" class="status-box"></div>
+      <label class="field">
+        <span>Gemini API Key</span>
+        <div class="input-row">
+          <input id="gemini-key" type="password" placeholder="AIzaSy...">
+          <button id="toggle-key" type="button" class="btn btn-sm btn-ghost">Show</button>
+        </div>
+      </label>
+      <label class="field">
+        <span>Model</span>
+        <select id="gemini-model">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="gemini-persist" checked>
+        <span>Save to local <code>.env</code> file (gitignored)</span>
+      </label>
+      <div id="gemini-error" class="error-banner hidden"></div>
+      <div class="modal-foot">
+        <button id="gemini-offline-btn" type="button" class="btn btn-ghost">Use Offline Mode</button>
+        <button id="gemini-save-btn" type="button" class="btn btn-primary">Validate &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Order Modal -->
+  <div id="order-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Create Test Order</h3>
+        <button class="icon-btn close-modal" data-close="order-modal">✕</button>
+      </div>
+      <form id="new-order-form" class="form-grid">
+        <label class="field"><span>Customer Name</span><input name="customer_name" required placeholder="Alex Rivera"></label>
+        <label class="field"><span>Customer Email</span><input name="customer_email" type="email" required placeholder="alex@example.com"></label>
+        <label class="field"><span>Item Name</span><input name="item_name" required placeholder="Mechanical Keyboard"></label>
+        <label class="field"><span>SKU</span><input name="sku" value="SKU-KB-201"></label>
+        <label class="field">
+          <span>Category</span>
+          <select name="category">
+            <option value="electronics">electronics</option>
+            <option value="apparel">apparel</option>
+            <option value="home">home</option>
+            <option value="final_sale">final_sale (non-returnable)</option>
+            <option value="perishable">perishable (non-returnable)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Loyalty Tier</span>
+          <select name="tier">
+            <option value="standard">standard</option>
+            <option value="silver">silver</option>
+            <option value="gold">gold</option>
+            <option value="platinum">platinum</option>
+          </select>
+        </label>
+        <label class="field"><span>Price ($)</span><input name="price" type="number" step="0.01" min="1" value="149.00" required></label>
+        <label class="field"><span>Days Since Delivery</span><input name="days_since_delivery" type="number" min="0" max="365" value="4" required></label>
+        <div class="modal-foot full-span">
+          <button type="button" class="btn btn-ghost close-modal" data-close="order-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Policy Rules Modal -->
+  <div id="policy-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Automated Return Policy Guardrails</h3>
+        <button class="icon-btn close-modal" data-close="policy-modal">✕</button>
+      </div>
+      <p class="muted">All policy checks are deterministically enforced in Python code (<code>backend/tools.py</code>) regardless of LLM output.</p>
+      <div class="policy-grid" id="policy-grid"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary close-modal" data-close="policy-modal">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
